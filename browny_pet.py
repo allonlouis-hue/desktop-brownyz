@@ -85,20 +85,32 @@ def toggle_panel():
         panel.destroy(); panel=None; return
     panel = tk.Toplevel(root)
     panel.overrideredirect(True); panel.attributes("-topmost", True)
-    panel.configure(bg="#101418")
-    panel.geometry(f"300x190+{root.winfo_x()}+{root.winfo_y()+210}")
-    tk.Label(panel, text="מה לחפש לך? 🐶", bg="#101418", fg="#f5c542",
-             font=("Arial",14,"bold")).pack(pady=8)
-    entry = tk.Entry(panel, font=("Arial",13), justify="center")
-    entry.pack(padx=12, fill="x"); entry.focus()
-    status = tk.Label(panel, text="", bg="#101418", fg="#aaaaaa", wraplength=280)
-    row = tk.Frame(panel, bg="#101418"); row.pack(pady=8)
-    tk.Button(row, text="🔍 חפש", bg="#f5c542", font=("Arial",12,"bold"),
-              command=lambda: act(entry.get(), status)).pack(side="left", padx=4)
-    tk.Button(row, text="🎤 דבר", bg="#2a333f", fg="white", font=("Arial",12,"bold"),
-              command=lambda: listen(status)).pack(side="left", padx=4)
+    BG, CARD, GOLD, MUTED = "#14181f", "#1e242e", "#f5c542", "#9aa4b2"
+    panel.configure(bg=BG, highlightbackground=GOLD, highlightthickness=2)
+    panel.geometry(f"340x300+{root.winfo_x()}+{root.winfo_y()+150}")
+    tk.Label(panel, text="🐶 בראוני", bg=BG, fg=GOLD, font=("Arial",18,"bold")).pack(pady=(16,0))
+    tk.Label(panel, text="מה לחפש לך היום?", bg=BG, fg=MUTED, font=("Arial",11)).pack(pady=(2,12))
+    entry = tk.Entry(panel, font=("Arial",14), justify="center", bg=CARD, fg="white",
+                     insertbackground=GOLD, relief="flat", bd=10)
+    entry.pack(padx=20, fill="x"); entry.focus()
+    status = tk.Label(panel, text="", bg=BG, fg=MUTED, wraplength=300, font=("Arial",10))
+    row = tk.Frame(panel, bg=BG); row.pack(pady=14)
+    tk.Button(row, text="🔍  חפש", bg=GOLD, fg="#14181f", font=("Arial",13,"bold"),
+              relief="flat", padx=22, pady=8, cursor="hand2",
+              activebackground="#ffd65c", command=lambda: act(entry.get(), status)).pack(side="left", padx=5)
+    tk.Button(row, text="🎤  דבר", bg=CARD, fg="white", font=("Arial",13,"bold"),
+              relief="flat", padx=22, pady=8, cursor="hand2",
+              activebackground="#2a333f", command=lambda: listen(status)).pack(side="left", padx=5)
+    chips = tk.Frame(panel, bg=BG); chips.pack()
+    for label, prefix in [("🎬 סרטון", "סרטון על "), ("📰 מידע", "מידע על "), ("🎵 שיר", "סרטון שיר ")]:
+        tk.Button(chips, text=label, bg=BG, fg=MUTED, font=("Arial",10), relief="flat",
+                  cursor="hand2", activebackground=CARD,
+                  command=lambda p=prefix: (entry.delete(0,"end"), entry.insert(0,p), entry.focus())
+                  ).pack(side="left", padx=3)
+    tk.Label(panel, text="טיפ: כתוב ״סרטון על צבים״ לחיפוש ביוטיוב", bg=BG, fg="#5c6672",
+             font=("Arial",9)).pack(pady=(12,0))
     entry.bind("<Return>", lambda e: act(entry.get(), status))
-    status.pack()
+    status.pack(pady=6)
 
 # טיולים על המסך עם קפיצות
 def animate():
