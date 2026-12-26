@@ -117,6 +117,22 @@ def speak(text):
             pass
     threading.Thread(target=run, daemon=True).start()
 
+
+bubble = None
+def say(text, ms=3500):
+    global bubble
+    if bubble and bubble.winfo_exists(): bubble.destroy()
+    bubble = tk.Toplevel(root)
+    bubble.overrideredirect(True); bubble.attributes("-topmost", True)
+    try: bubble.attributes("-alpha", 0.92)
+    except Exception: pass
+    bubble.configure(bg="white", highlightbackground="#ddd", highlightthickness=1)
+    tk.Label(bubble, text=text, bg="white", fg="#222", font=("Arial",10),
+             wraplength=170, padx=8, pady=5).pack()
+    bubble.geometry(f"+{root.winfo_x()+90}+{max(0,root.winfo_y()-10)}")
+    bubble.after(ms, lambda: bubble.destroy() if bubble and bubble.winfo_exists() else None)
+    speak(text)
+
 def toggle_panel():
     global panel
     if panel and panel.winfo_exists():
@@ -146,16 +162,12 @@ def toggle_panel():
                 root.after(1200, lambda u=url: (webbrowser.open(u), state.update(mode="idle")))
                 return
         # שאלות הבהרה כדי להבין את הרצון
-        if any(w in q for w in ["לקנות","קנייה","ג׳ינס","נעליים","חולצה"]) and "₪" not in q:
-            status.config(text="מה התקציב שלך? כתוב למשל: עד 200 ₪")
-            speak("מה התקציב שלך?")
-            entry.delete(0,"end"); entry.insert(0, q+" עד "); entry.focus_force()
-            return
-        if len(q.split()) <= 2 and not any(w in q for w in ["סרטון","מידע","שיר"]):
-            status.config(text="סרטון, מידע או לקנות? הוסף מילה אחת")
-            speak("סרטון, מידע או לקנות?")
-            return
-        act(q, status); speak("מחפש "+q)
+        act(q, status)
+        # קודם מחפש, אחר כך שואל בבועת דיבור קטנה
+        if any(w in q for w in ["לקנות","קנייה","ג׳ינס","נעליים","חולצה"]):
+            root.after(2200, lambda: say("מצאתי! מה התקציב שלך? אצמצם לך"))
+        elif len(q.split()) <= 2:
+            root.after(2200, lambda: say("חיפשתי! רוצה סרטון, מידע או לקנות?"))
     entry.bind("<Return>", lambda e: submit())
     tk.Button(panel, text="🎤", bg=BG, fg=MUTED, font=("Arial",14), relief="flat",
               cursor="hand2", activebackground=CARD,
@@ -177,7 +189,7 @@ def animate():
 
 def maybe_walk():
     if state["mode"]=="idle" and random.random() < 0.25:
-        dance()
+        dance(); say(random.choice(["היידה!","ריקוד קטן","אני חי!","בוא נחפש משהו"]))
     elif not state["walking"] and state["mode"]=="idle" and random.random() < 0.5:
         state["base_y"] = root.winfo_y()
         state["target_x"] = random.randint(40, max(80, root.winfo_screenwidth()-260))
