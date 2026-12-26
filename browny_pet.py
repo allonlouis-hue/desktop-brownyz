@@ -97,6 +97,26 @@ def explain(raw, status):
     url="https://www.google.com/search?q="+urllib.parse.quote(q+" יתרונות חסרונות האם כדאי לקנות")
     root.after(1500, lambda: (webbrowser.open(url), state.update(mode="idle")))
 
+SITES = {
+    "יוטיוב": "https://www.youtube.com", "youtube": "https://www.youtube.com",
+    "גוגל": "https://www.google.com", "אינסטגרם": "https://www.instagram.com",
+    "instagram": "https://www.instagram.com", "וואטסאפ": "https://web.whatsapp.com",
+    "whatsapp": "https://web.whatsapp.com", "ספוטיפיי": "https://open.spotify.com",
+    "spotify": "https://open.spotify.com", "ג׳ימייל": "https://mail.google.com",
+    "gmail": "https://mail.google.com", "קנבוס": "https://canbus9740.com",
+    "canbus": "https://canbus9740.com", "גיטהאב": "https://github.com",
+    "github": "https://github.com",
+}
+
+def speak(text):
+    def run():
+        try:
+            import pyttsx3
+            e = pyttsx3.init(); e.say(text); e.runAndWait()
+        except Exception:
+            pass
+    threading.Thread(target=run, daemon=True).start()
+
 def toggle_panel():
     global panel
     if panel and panel.winfo_exists():
@@ -104,36 +124,42 @@ def toggle_panel():
     panel = tk.Toplevel(root)
     panel.overrideredirect(True); panel.attributes("-topmost", True)
     BG, CARD, GOLD, MUTED = "#14181f", "#1e242e", "#f5c542", "#9aa4b2"
-    panel.configure(bg=BG, highlightbackground=GOLD, highlightthickness=2)
-    panel.geometry(f"300x240+{root.winfo_x()}+{root.winfo_y()+150}")
-    try: panel.attributes("-alpha", 0.85)
+    panel.configure(bg=BG, highlightbackground="#333c48", highlightthickness=1)
+    panel.geometry(f"280x170+{root.winfo_x()}+{root.winfo_y()+150}")
+    try: panel.attributes("-alpha", 0.88)
     except Exception: pass
-    tk.Label(panel, text="🐶 בראוני", bg=BG, fg=GOLD, font=("Arial",18,"bold")).pack(pady=(16,0))
-    tk.Label(panel, text="מה לחפש לך היום?", bg=BG, fg=MUTED, font=("Arial",11)).pack(pady=(2,12))
-    entry = tk.Entry(panel, font=("Arial",14), justify="center", bg=CARD, fg="white",
-                     insertbackground=GOLD, relief="flat", bd=10)
-    entry.pack(padx=20, fill="x"); entry.focus()
-    status = tk.Label(panel, text="", bg=BG, fg=MUTED, wraplength=300, font=("Arial",10))
-    row = tk.Frame(panel, bg=BG); row.pack(pady=14)
-    tk.Button(row, text="🔍  חפש", bg=GOLD, fg="#14181f", font=("Arial",13,"bold"),
-              relief="flat", padx=22, pady=8, cursor="hand2",
-              activebackground="#ffd65c", command=lambda: act(entry.get(), status)).pack(side="left", padx=5)
-    tk.Button(row, text="🎤  דבר", bg=CARD, fg="white", font=("Arial",13,"bold"),
-              relief="flat", padx=22, pady=8, cursor="hand2",
-              activebackground="#2a333f", command=lambda: listen(status)).pack(side="left", padx=5)
-    chips = tk.Frame(panel, bg=BG); chips.pack()
-    for label, prefix in [("🎬 סרטון", "סרטון על "), ("📰 מידע", "מידע על "), ("🎵 שיר", "סרטון שיר ")]:
-        tk.Button(chips, text=label, bg=BG, fg=MUTED, font=("Arial",10), relief="flat",
-                  cursor="hand2", activebackground=CARD,
-                  command=lambda p=prefix: (entry.delete(0,"end"), entry.insert(0,p), entry.focus())
-                  ).pack(side="left", padx=3)
-    tk.Button(panel, text="💡 הסבר לי למה כדאי / לא כדאי", bg=CARD, fg=GOLD,
-              font=("Arial",11,"bold"), relief="flat", padx=14, pady=6, cursor="hand2",
-              command=lambda: explain(entry.get(), status)).pack(pady=(10,0))
-    tk.Label(panel, text="טיפ: כתוב ״סרטון על צבים״ לחיפוש ביוטיוב", bg=BG, fg="#5c6672",
-             font=("Arial",9)).pack(pady=(12,0))
-    entry.bind("<Return>", lambda e: act(entry.get(), status))
-    status.pack(pady=6)
+    tk.Label(panel, text="מה לחפש לך היום?", bg=BG, fg="white",
+             font=("Arial",13,"bold")).pack(pady=(14,8))
+    entry = tk.Entry(panel, font=("Arial",13), justify="center", bg=CARD, fg="white",
+                     insertbackground=GOLD, relief="flat", bd=8)
+    entry.pack(padx=16, fill="x"); entry.focus_force()
+    status = tk.Label(panel, text="", bg=BG, fg=MUTED, wraplength=250, font=("Arial",10))
+    status.pack(pady=8)
+    def submit():
+        q = entry.get().strip()
+        if not q: return
+        # פתיחת אתר לפי שם
+        for name, url in SITES.items():
+            if name in q and any(w in q for w in ["פתח","כנס","לך ל","תפתח"]):
+                state["mode"]="work"; status.config(text="פותח "+name)
+                speak("פותח "+name)
+                root.after(1200, lambda u=url: (webbrowser.open(u), state.update(mode="idle")))
+                return
+        # שאלות הבהרה כדי להבין את הרצון
+        if any(w in q for w in ["לקנות","קנייה","ג׳ינס","נעליים","חולצה"]) and "₪" not in q:
+            status.config(text="מה התקציב שלך? כתוב למשל: עד 200 ₪")
+            speak("מה התקציב שלך?")
+            entry.delete(0,"end"); entry.insert(0, q+" עד "); entry.focus_force()
+            return
+        if len(q.split()) <= 2 and not any(w in q for w in ["סרטון","מידע","שיר"]):
+            status.config(text="סרטון, מידע או לקנות? הוסף מילה אחת")
+            speak("סרטון, מידע או לקנות?")
+            return
+        act(q, status); speak("מחפש "+q)
+    entry.bind("<Return>", lambda e: submit())
+    tk.Button(panel, text="🎤", bg=BG, fg=MUTED, font=("Arial",14), relief="flat",
+              cursor="hand2", activebackground=CARD,
+              command=lambda: listen(status)).pack()
 
 # טיולים על המסך עם קפיצות
 def animate():
