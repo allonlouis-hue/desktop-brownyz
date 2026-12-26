@@ -88,4 +88,43 @@ def toggle_panel():
     entry.bind("<Return>", lambda e: act(entry.get(), status))
     status.pack()
 
+
+# --- אנימציות תזוזה ---
+import math, time, random
+anim = {"t0": time.time(), "base_y": None, "walking": False, "target_x": None}
+
+def animate():
+    now = time.time() - anim["t0"]
+    x, y = root.winfo_x(), root.winfo_y()
+    if anim["base_y"] is None:
+        anim["base_y"] = y
+    if anim["walking"] and anim["target_x"] is not None:
+        # הליכה לצד השני עם קפיצות קטנות
+        step = 4 if anim["target_x"] > x else -4
+        nx = x + step
+        hop = abs(math.sin(now * 10)) * 14
+        root.geometry(f"+{nx}+{int(anim['base_y'] - hop)}")
+        if abs(nx - anim["target_x"]) < 6:
+            anim["walking"] = False
+            root.geometry(f"+{nx}+{anim['base_y']}")
+    elif not drag.get("moved"):
+        # נשימה עדינה: עלייה וירידה קלה
+        bob = math.sin(now * 2) * 4
+        root.geometry(f"+{x}+{int(anim['base_y'] + bob)}")
+    root.after(40, animate)
+
+def maybe_walk():
+    if not anim["walking"] and random.random() < 0.5:
+        sw = root.winfo_screenwidth()
+        anim["base_y"] = root.winfo_y()
+        anim["target_x"] = random.randint(40, max(80, sw - 220))
+        anim["walking"] = True
+    root.after(20000, maybe_walk)   # כל 20 שניות אולי יוצא לטיול
+
+def on_drag2(e):
+    anim["base_y"] = root.winfo_y()
+btn.bind("<ButtonRelease-1>", lambda e: (on_release(e), on_drag2(e)), add="+")
+root.after(200, animate)
+root.after(15000, maybe_walk)
+
 root.mainloop()
