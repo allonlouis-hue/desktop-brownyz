@@ -119,7 +119,7 @@ def speak(text):
 
 
 bubble = None
-def say(text, ms=3500):
+def say(text, ms=3500, on_answer=None):
     global bubble
     if bubble and bubble.winfo_exists(): bubble.destroy()
     bubble = tk.Toplevel(root)
@@ -129,6 +129,16 @@ def say(text, ms=3500):
     bubble.configure(bg="white", highlightbackground="#ddd", highlightthickness=1)
     tk.Label(bubble, text=text, bg="white", fg="#222", font=("Arial",10),
              wraplength=170, padx=8, pady=5).pack()
+    if on_answer:
+        ans = tk.Entry(bubble, font=("Arial",11), justify="center", relief="flat",
+                       bg="#f0f0f0", bd=6)
+        ans.pack(padx=8, pady=(0,8), fill="x"); ans.focus_force()
+        def submit_ans(e=None):
+            val = ans.get().strip()
+            bubble.destroy()
+            if val: on_answer(val)
+        ans.bind("<Return>", submit_ans)
+        ms = 30000
     bubble.geometry(f"+{root.winfo_x()+90}+{max(0,root.winfo_y()-10)}")
     bubble.after(ms, lambda: bubble.destroy() if bubble and bubble.winfo_exists() else None)
     speak(text)
@@ -165,9 +175,11 @@ def toggle_panel():
         act(q, status)
         # קודם מחפש, אחר כך שואל בבועת דיבור קטנה
         if any(w in q for w in ["לקנות","קנייה","ג׳ינס","נעליים","חולצה"]):
-            root.after(2200, lambda: say("מצאתי! מה התקציב שלך? אצמצם לך"))
+            root.after(2200, lambda: say("מצאתי! מה התקציב שלך? אצמצם לך",
+                on_answer=lambda v: act(q+" עד "+v, status)))
         elif len(q.split()) <= 2:
-            root.after(2200, lambda: say("חיפשתי! רוצה סרטון, מידע או לקנות?"))
+            root.after(2200, lambda: say("חיפשתי! רוצה סרטון, מידע או לקנות?",
+                on_answer=lambda v: act(v+" על "+q, status)))
     entry.bind("<Return>", lambda e: submit())
     tk.Button(panel, text="🎤", bg=BG, fg=MUTED, font=("Arial",14), relief="flat",
               cursor="hand2", activebackground=CARD,
